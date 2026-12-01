@@ -1,0 +1,26 @@
+%% s5-session-expired
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as Client
+    participant API as API v1
+    participant SS as SessionService
+
+    Note over U,SS: Питання відкрите, сесія стала недійсною
+    U->>C: submitAnswer(0 або 1 обраний варіант)
+    activate C
+    C->>API: POST /api/v1/attempts · question_id, selected_option_ids
+    activate API
+    API->>SS: validateSession(token)
+    activate SS
+    SS-->>API: сесія недійсна
+    deactivate SS
+    opt Сесія недійсна (FR-14)
+        Note over API: Кількість варіантів не перевіряється, спроба не створюється
+        API-->>C: 401 Unauthorized · JSON {"code":"SESSION_EXPIRED"}
+        C->>C: navigateToLogin()
+        C-->>U: Відкрити сторінку входу
+        Note over U,C: Повідомлення про порожній вибір не показується
+    end
+    deactivate API
+    deactivate C
