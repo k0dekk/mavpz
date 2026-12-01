@@ -1,0 +1,26 @@
+%% s4-empty-selection
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as Client
+    participant API as API v1
+    participant SS as SessionService
+
+    Note over U,SS: Питання відкрите, вибір порожній, сесія чинна
+    U->>C: submitAnswer(0 обраних варіантів)
+    activate C
+    C->>API: POST /api/v1/attempts · question_id, selected_option_ids
+    activate API
+    API->>SS: validateSession(token)
+    activate SS
+    SS-->>API: чинна сесія, user_id
+    deactivate SS
+    API->>API: isSelectionEmpty(ids)
+    opt Вибір порожній (FR-05)
+        Note over API: Спроба не створюється
+        API-->>C: 422 · EMPTY_SELECTION
+        C-->>U: «Оберіть щонайменше один варіант»
+        Note over U,C: Користувач залишається на цьому питанні
+    end
+    deactivate API
+    deactivate C

@@ -1,0 +1,84 @@
+%% s2-single-incorrect
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as Client
+    participant API as API v1
+    participant SS as SessionService
+    participant AS as AttemptService
+    participant Q as Question
+    participant AO as Answer_option
+    participant A as Attempt
+    participant MR as Mistake_review
+
+    U->>C: openQuestion(question_id)
+    activate C
+    C->>API: GET /api/v1/questions/{question_id}
+    activate API
+    par Дані питання
+        API->>Q: getById(question_id)
+        activate Q
+        Q-->>API: body, question_type, image_url
+        deactivate Q
+    and Варіанти відповіді
+        API->>AO: listPublicByQuestion(question_id)
+        activate AO
+        AO-->>API: answer_option_id і body
+        deactivate AO
+    end
+    API-->>C: 200 · текст, тип, варіанти та image_url
+    deactivate API
+    C-->>U: Показати текст і всі варіанти (FR-02)
+    alt image_url задано
+        C-->>U: Показати зображення питання (FR-02)
+    else image_url відсутній
+        C->>C: Залишити текст і варіанти без зображення
+    end
+    C-->>U: Дозволити вибір · не більше одного варіанта (FR-03)
+    deactivate C
+
+    U->>C: submitAnswer(один неправильний варіант)
+    activate C
+    C->>API: POST /api/v1/attempts · question_id, selected_option_ids
+    activate API
+    API->>SS: validateSession(token)
+    activate SS
+    SS-->>API: чинна сесія, user_id
+    deactivate SS
+    API->>AS: submitAttempt(user_id, question_id, selected_option_ids)
+    activate AS
+    AS->>AS: beginTransaction()
+    AS->>Q: getAnswerPolicy(question_id)
+    activate Q
+    Q-->>AS: question_type, explanation
+    deactivate Q
+    AS->>AO: listForGrading(question_id)
+    activate AO
+    AO-->>AS: answer_option_id, is_correct
+    deactivate AO
+    AS->>AS: validateSelection(question_type, selected_option_ids, allowed_option_ids)
+    Note over AS: Усі варіанти належать питанню, ID унікальні, кількість відповідає типу
+    AS->>A: create(user_id, question_id, answered_at)
+    activate A
+    A-->>AS: attempt_id
+    loop Для кожного з 1 обраних ID
+        AS->>A: addSelectedOption(attempt_id, answer_option_id)
+        A-->>AS: зв’язок збережено
+    end
+    deactivate A
+    AS->>AS: compareSets(selected_option_ids, correct_option_ids)
+    Note over AS: Результат «Неправильно» (FR-07)
+    AS->>MR: getOrCreateByAttempt(attempt_id, unreviewed, порожня нотатка)
+    activate MR
+    MR-->>AS: mistake_review_id
+    deactivate MR
+    Note over AS,MR: Атомарно за attempt_id · наявний запис залишається без змін (FR-09)
+    AS->>AS: commitTransaction()
+    AS-->>API: attempt_id, результат, explanation, mistake_review_id
+    deactivate AS
+    API-->>C: 201 · спробу збережено (FR-06)
+    deactivate API
+    C-->>U: Показати «Неправильно» і пояснення (FR-08)
+    C-->>U: Запропонувати перейти до розбору (FR-15)
+    Note over U,C: UC-07 починається, якщо користувач обирає перехід
+    deactivate C
