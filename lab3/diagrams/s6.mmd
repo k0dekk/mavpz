@@ -69,9 +69,9 @@ sequenceDiagram
     Note over AS: Результат «Правильно» (FR-07)
     Note over AS: Для правильної спроби розбір не створюється (FR-09)
     AS->>AS: commitTransaction()
-    AS-->>API: attempt_id, результат, explanation
+    AS-->>API: attempt_id, result="correct", explanation
     deactivate AS
-    API-->>C: 201 · спробу збережено (FR-06)
+    API-->>C: 201 Created · JSON: attempt_id, result="correct", explanation (FR-06)
     deactivate API
     C-->>U: Показати «Правильно» і пояснення (FR-08)
     deactivate C

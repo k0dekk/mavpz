@@ -17,7 +17,7 @@ sequenceDiagram
     deactivate SS
     opt Сесія недійсна (FR-14)
         Note over API: Кількість варіантів не перевіряється, спроба не створюється
-        API-->>C: 401 Unauthorized · SESSION_EXPIRED
+        API-->>C: 401 Unauthorized · JSON {"code":"SESSION_EXPIRED"}
         C->>C: navigateToLogin()
         C-->>U: Відкрити сторінку входу
         Note over U,C: Повідомлення про порожній вибір не показується

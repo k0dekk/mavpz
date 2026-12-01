@@ -74,11 +74,11 @@ sequenceDiagram
     deactivate MR
     Note over AS,MR: Атомарно за attempt_id · наявний запис залишається без змін (FR-09)
     AS->>AS: commitTransaction()
-    AS-->>API: attempt_id, результат, explanation, mistake_review_id
+    AS-->>API: attempt_id, result="incorrect", explanation, mistake_review_id
     deactivate AS
-    API-->>C: 201 · спробу збережено (FR-06)
+    API-->>C: 201 Created · JSON: attempt_id, result="incorrect", explanation, mistake_review_id (FR-06)
     deactivate API
     C-->>U: Показати «Неправильно» і пояснення (FR-08)
     C-->>U: Запропонувати перейти до розбору (FR-15)
-    Note over U,C: UC-07 починається, якщо користувач обирає перехід
+    Note over U,C: Якщо користувач обирає перехід, клієнт відкриває UC-07 за mistake_review_id
     deactivate C

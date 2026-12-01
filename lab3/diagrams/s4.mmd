@@ -18,7 +18,7 @@ sequenceDiagram
     API->>API: isSelectionEmpty(ids)
     opt Вибір порожній (FR-05)
         Note over API: Спроба не створюється
-        API-->>C: 422 · EMPTY_SELECTION
+        API-->>C: 422 · JSON {"code":"EMPTY_SELECTION"}
         C-->>U: «Оберіть щонайменше один варіант»
         Note over U,C: Користувач залишається на цьому питанні
     end
