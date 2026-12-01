@@ -1,0 +1,76 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as Client
+    participant API as API v1
+    participant SS as SessionService
+    participant AS as AttemptService
+    participant Q as Question
+    participant AO as Answer_option
+    participant A as Attempt
+
+    Note over U,A: S1. Правильна відповідь на питання типу single
+
+    U->>C: openQuestion(question_id)
+    activate C
+    C->>API: GET /questions/:question_id
+    activate API
+    par завантаження питання
+        API->>Q: getById(question_id)
+        activate Q
+        Q-->>API: body, question_type, image_url
+        deactivate Q
+    and завантаження варіантів
+        API->>AO: listByQuestion(question_id)
+        activate AO
+        AO-->>API: answer_option_id, body (без is_correct)
+        deactivate AO
+    end
+    API-->>C: 200 питання і варіанти
+    deactivate API
+    C-->>U: текст питання, варіанти, вибір не більше одного (FR-02, FR-03)
+    deactivate C
+
+    U->>C: submitAnswer(answer_option_id)
+    activate C
+    C->>API: POST /attempts (question_id, обрані варіанти)
+    activate API
+    API->>SS: validateSession(token)
+    activate SS
+    SS-->>API: user_id
+    deactivate SS
+    API->>AS: submitAttempt(user_id, question_id, обрані варіанти)
+    activate AS
+
+    Note over AS,A: одна транзакція (FR-06)
+    AS->>A: create(user_id, question_id, answered_at)
+    activate A
+    A-->>AS: attempt_id
+    loop для кожного обраного варіанта
+        AS->>A: addSelectedOption(attempt_id, answer_option_id)
+        A-->>AS: ok
+    end
+    deactivate A
+
+    AS->>AO: getCorrectOptionIds(question_id)
+    activate AO
+    AO-->>AS: id варіантів з is_correct = true
+    deactivate AO
+    Note over AS: правильна, якщо множини збігаються (FR-07)
+
+    alt множини збігаються (цей сценарій)
+        Note over AS: Mistake_review не створюється (FR-09)
+    else множини не збігаються
+        Note over AS: див. S2, створення Mistake_review
+    end
+
+    AS->>Q: getExplanation(question_id)
+    activate Q
+    Q-->>AS: explanation
+    deactivate Q
+    AS-->>API: результат "Правильно", explanation
+    deactivate AS
+    API-->>C: 201 результат і пояснення
+    deactivate API
+    C-->>U: "Правильно" і пояснення (FR-08, UC-06)
+    deactivate C

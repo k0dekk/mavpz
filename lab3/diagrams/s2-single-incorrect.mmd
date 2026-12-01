@@ -1,0 +1,86 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as Client
+    participant API as API v1
+    participant SS as SessionService
+    participant AS as AttemptService
+    participant Q as Question
+    participant AO as Answer_option
+    participant A as Attempt
+    participant MR as Mistake_review
+
+    Note over U,MR: S2. Неправильна відповідь на питання типу single
+
+    U->>C: openQuestion(question_id)
+    activate C
+    C->>API: GET /questions/:question_id
+    activate API
+    par завантаження питання
+        API->>Q: getById(question_id)
+        activate Q
+        Q-->>API: body, question_type, image_url
+        deactivate Q
+    and завантаження варіантів
+        API->>AO: listByQuestion(question_id)
+        activate AO
+        AO-->>API: answer_option_id, body (без is_correct)
+        deactivate AO
+    end
+    API-->>C: 200 питання і варіанти
+    deactivate API
+    C-->>U: текст питання, варіанти, вибір не більше одного (FR-02, FR-03)
+    deactivate C
+
+    U->>C: submitAnswer(answer_option_id)
+    activate C
+    C->>API: POST /attempts (question_id, обрані варіанти)
+    activate API
+    API->>SS: validateSession(token)
+    activate SS
+    SS-->>API: user_id
+    deactivate SS
+    API->>AS: submitAttempt(user_id, question_id, обрані варіанти)
+    activate AS
+
+    Note over AS,A: одна транзакція (FR-06)
+    AS->>A: create(user_id, question_id, answered_at)
+    activate A
+    A-->>AS: attempt_id
+    loop для кожного обраного варіанта
+        AS->>A: addSelectedOption(attempt_id, answer_option_id)
+        A-->>AS: ok
+    end
+    deactivate A
+
+    AS->>AO: getCorrectOptionIds(question_id)
+    activate AO
+    AO-->>AS: id варіантів з is_correct = true
+    deactivate AO
+    Note over AS: множини не збігаються, спроба неправильна (FR-07)
+
+    alt спроба неправильна (цей сценарій)
+        AS->>MR: findByAttempt(attempt_id)
+        activate MR
+        MR-->>AS: запис або null
+        opt запису розбору ще немає
+            AS->>MR: create(attempt_id, status = unreviewed)
+            MR-->>AS: mistake_review_id
+        end
+        deactivate MR
+        Note over AS: пропозиція переходу до розбору (FR-15)
+    else спроба правильна
+        Note over AS: див. S1, розбір не створюється
+    end
+
+    AS->>Q: getExplanation(question_id)
+    activate Q
+    Q-->>AS: explanation
+    deactivate Q
+    AS-->>API: результат "Неправильно", explanation, пропозиція розбору
+    deactivate AS
+    API-->>C: 201 результат, пояснення, пропозиція розбору
+    deactivate API
+    C-->>U: "Неправильно", пояснення, пропозиція перейти до розбору (FR-08, FR-15)
+    Note over U,C: перехід до розбору запускає UC-07 (extend)
+    deactivate C
