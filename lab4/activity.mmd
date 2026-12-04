@@ -8,15 +8,15 @@ flowchart TD
     join --> show["API → Client · 200<br/>Показати питання, варіанти й зображення, якщо є"]
     show --> submit["Користувач підтверджує вибір<br/>Client → API · POST /api/v1/attempts"]
     submit --> session{"SessionService → API<br/>Сесія чинна?"}
-    session -->|Ні| expired["API → Client · 401 SESSION_EXPIRED<br/>Попросити знову вибрати варіант"]
-    expired --> submit
+    session -->|Ні| expired["API → Client · 401 SESSION_EXPIRED<br/>Відкрити вхід"]
+    expired --> stop([Кінець])
     session -->|Так| empty{"Вибір порожній?"}
     empty -->|Так| ask["API → Client · 422 EMPTY_SELECTION<br/>Попросити обрати хоча б один варіант"]
     ask --> submit
     empty -->|Ні| save["AttemptService перевіряє ID й кількість,<br/>записує Attempt і зв’язки з варіантами"]
     save --> grade{"Є хоча б один<br/>правильний ID?"}
     grade -->|Так| correct["API → Client · 201 correct<br/>Показати результат і пояснення"]
-    correct --> stop([Кінець])
+    correct --> stop
     grade -->|Ні| review["Отримати розбір за attempt_id<br/>або створити зі статусом unreviewed"]
     review --> wrong["API → Client · 201 incorrect, mistake_review_id<br/>Показати результат і пояснення"]
     wrong --> open["Client відкриває UC-07"]
