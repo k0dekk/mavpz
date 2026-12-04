@@ -18,9 +18,11 @@ flowchart TD
     grade -->|Так| correct["API → Client · 201 correct<br/>Показати результат і пояснення"]
     correct --> stop
     grade -->|Ні| review["Отримати розбір за attempt_id<br/>або створити зі статусом unreviewed"]
-    review --> wrong["API → Client · 201 incorrect, mistake_review_id<br/>Показати результат і пояснення"]
-    wrong --> open["Client відкриває UC-07"]
+    review --> wrong["API → Client · 201 incorrect, mistake_review_id<br/>Показати результат, пояснення й кнопку розбору"]
+    wrong --> choice{"Користувач обрав перехід?"}
+    choice -->|Так| open["Client відкриває UC-07"]
     open --> stop
+    choice -->|Залишив результат| stop
     classDef terminal fill:#234760,color:#fff,stroke:#234760
     classDef sync fill:#d3e8ed,stroke:#287283,stroke-width:3px
     class start,stop terminal
