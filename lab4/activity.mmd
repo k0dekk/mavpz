@@ -1,0 +1,29 @@
+flowchart TD
+    start([Початок]) --> get["Користувач відкриває питання<br/>Client → API · GET /api/v1/questions/{question_id}"]
+    get --> fork["Розпочати обидва запити"]
+    fork --> q["Question повертає текст,<br/>тип та image_url"]
+    fork --> opts["Answer_option повертає<br/>відкриті ID й тексти"]
+    q --> join["API чекає на обидві відповіді"]
+    opts --> join
+    join --> show["API → Client · 200<br/>Показати питання, варіанти й зображення, якщо є"]
+    show --> submit["Користувач підтверджує вибір<br/>Client → API · POST /api/v1/attempts"]
+    submit --> session{"SessionService → API<br/>Сесія чинна?"}
+    session -->|Ні| expired["API → Client · 401 SESSION_EXPIRED<br/>Відкрити вхід"]
+    expired --> stop([Кінець])
+    session -->|Так| empty{"Вибір порожній?"}
+    empty -->|Так| ask["API → Client · 422 EMPTY_SELECTION<br/>Попросити обрати хоча б один варіант"]
+    ask --> submit
+    empty -->|Ні| save["AttemptService перевіряє ID й кількість,<br/>записує Attempt і зв’язки з варіантами"]
+    save --> grade{"Обрані ID точно збігаються<br/>з усіма правильними?"}
+    grade -->|Так| correct["API → Client · 201 correct<br/>Показати результат і пояснення"]
+    correct --> stop
+    grade -->|Ні| review["Отримати розбір за attempt_id<br/>або створити зі статусом unreviewed"]
+    review --> wrong["API → Client · 201 incorrect, mistake_review_id<br/>Показати результат, пояснення й кнопку розбору"]
+    wrong --> choice{"Користувач обрав перехід?"}
+    choice -->|Так| open["Client відкриває UC-07"]
+    open --> stop
+    choice -->|Залишив результат| stop
+    classDef terminal fill:#234760,color:#fff,stroke:#234760
+    classDef sync fill:#d3e8ed,stroke:#287283,stroke-width:3px
+    class start,stop terminal
+    class fork,join sync
