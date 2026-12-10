@@ -10,7 +10,7 @@ flowchart TB
     IMG["«external»<br/>Сервер зображень"]
     UI -->|IQuestionAPI| API
     UI -.->|HTTPS GET · якщо є зовнішній URL| IMG
-    UI -->|ISession| SESSION
+    API -->|ISession| SESSION
     API -->|IPublicQuestion| DATA
     API -->|IAttempt| ATT
     ATT -->|IGradingRead| DATA
