@@ -11,7 +11,7 @@ flowchart TB
     UI -->|IQuestionAPI| API
     UI -.->|HTTPS GET · якщо є зовнішній URL| IMG
     UI -->|ISession| SESSION
-    API -->|IPublicQuestion + is_correct| DATA
+    API -->|IPublicQuestion| DATA
     API -->|IAttempt| ATT
     ATT -->|IGradingRead| DATA
     ATT -->|IAttemptWrite · розбір окремою транзакцією| DATA
