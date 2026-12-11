@@ -14,7 +14,7 @@ flowchart TB
     API -->|IPublicQuestion| DATA
     API -->|IAttempt| ATT
     ATT -->|IGradingRead| DATA
-    ATT -->|IAttemptWrite · розбір окремою транзакцією| DATA
+    ATT -->|IAttemptWrite · одна транзакція| DATA
     DATA -->|SQL| DB
     classDef module fill:#ecf4fa,stroke:#416885,color:#172f41
     classDef storage fill:#e6f4e9,stroke:#537459,color:#243d29
