@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph platform["Платформа підготовки до НМТ · UC-05"]
+        UI["«component»<br/>Client"]
+        API["«component»<br/>API v1"]
+        SESSION["«component»<br/>SessionService"]
+        ATT["«component»<br/>AttemptService"]
+        DATA["«component»<br/>Data Access"]
+        DB[("БД платформи")]
+    end
+    IMG["«external»<br/>Сервер зображень"]
+    UI -->|IQuestionAPI| API
+    UI -.->|HTTPS GET · якщо є зовнішній URL| IMG
+    API -->|ISession| SESSION
+    API -->|IPublicQuestion| DATA
+    API -->|IAttempt| ATT
+    ATT -->|IGradingRead| DATA
+    ATT -->|IAttemptWrite · одна транзакція| DATA
+    DATA -->|SQL| DB
+    classDef module fill:#ecf4fa,stroke:#416885,color:#172f41
+    classDef storage fill:#e6f4e9,stroke:#537459,color:#243d29
+    classDef external fill:#fff4de,stroke:#9a723a,color:#47331a
+    class UI,API,SESSION,ATT,DATA module
+    class DB storage
+    class IMG external
+    style platform fill:#fafcfd,stroke:#526a7b,stroke-width:2px
