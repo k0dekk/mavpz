@@ -1,0 +1,62 @@
+@startuml components
+left to right direction
+skinparam componentStyle uml2
+
+rectangle "Платформа підготовки до НМТ" {
+    component "Client\n(браузер)" as Client
+    interface "IQuestionAPI\n(UC-03 - UC-07)" as Questions
+    interface "IAuthAPI\n(UC-01, UC-02)" as Accounts
+
+    component Backend {
+        portin "HTTP in" as httpIn
+        portout "SQL out" as sqlOut
+
+        component "API v1" as API
+        component AuthService as Auth
+        component SessionService as Session
+        component CatalogService as Catalog
+        component AttemptService as Attempt
+        component MistakeReviewService as Review
+        component "Data Access" as DA
+        interface ISession
+    }
+
+    database "БД платформи" as DB
+}
+
+component "Сервер зображень" as Img <<external>>
+
+Client -( Questions : HTTPS
+Client -( Accounts : HTTPS
+Questions - httpIn
+Accounts - httpIn
+httpIn ..> API : передає запит
+
+API -( ISession : перевірка токена
+ISession - Session
+API ..> Auth : IAuth (UC-01, UC-02)
+API ..> Catalog : ICatalog (UC-03, UC-04)
+API ..> Attempt : IAttempt (UC-05)
+API ..> Review : IReview (UC-07)
+API ..> DA : IPublicQuestion
+
+Auth ..> DA : IAccountWrite
+Session ..> DA : ISessionRead
+Catalog ..> DA : ICatalogRead
+Review ..> DA : IReviewRead
+Attempt ..> DA : IGradingRead
+Attempt ..> DA : IAttemptWrite\n(одна транзакція)
+DA ..> sqlOut
+sqlOut ..> DB : SQL
+
+Client ..> Img : HTTPS GET
+note right of Img
+    Браузер запитує картинку, тільки якщо
+    Question.image_url веде на зовнішній сервер.
+end note
+
+note bottom of Auth
+    AuthService хешує пароль (NFR-07) і видає сесію.
+    Токен перевіряє SessionService.
+end note
+@enduml
