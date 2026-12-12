@@ -12,7 +12,7 @@
 
 ## 3. Ключове рішення і спірні місця
 
-[ADR](ADR.md).
+[ADR](adr/0001-assemble-question-with-options.md).
 
 ## 4. Перевірка
 
